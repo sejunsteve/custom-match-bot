@@ -6,7 +6,10 @@
   "author": "sejunsteve",
   "type": "module",
   "main": "dist/index.js",
-  "scripts": {},
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
     "@sapphire/decorators": "^6.2.0",
     "@sapphire/framework": "^5.5.1",
