@@ -2,12 +2,22 @@
   "name": "custom-match-bot",
   "version": "1.0.0",
   "description": "Discord custom match helper",
-  "main": "dist/index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "author": "sejunsteve",
   "license": "AGPL-3.0",
+  "author": "sejunsteve",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {},
+  "dependencies": {
+    "@sapphire/decorators": "^6.2.0",
+    "@sapphire/framework": "^5.5.1",
+    "@sapphire/pieces": "^4.4.1",
+    "@skyra/env-utilities": "^2.0.1",
+    "discord.js": "^14.28.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2"
+  },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
@@ -15,13 +25,5 @@
       "onFail": "download"
     }
   },
-  "packageManager": "pnpm@12.16.1",
-  "type": "module",
-  "dependencies": {
-    "@sapphire/framework": "^5.5.1",
-    "discord.js": "^14.28.0"
-  },
-  "devDependencies": {
-    "typescript": "^7.0.2"
-  }
+  "packageManager": "pnpm@12.16.1"
 }
