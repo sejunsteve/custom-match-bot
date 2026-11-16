@@ -1,7 +1,7 @@
 import { matchMessage } from "../lib/matchMessage.js";
 import { ApplyOptions } from "@sapphire/decorators";
 import { Command } from "@sapphire/framework";
-import { ApplicationIntegrationType, InteractionContextType } from "discord.js";
+import { ApplicationIntegrationType, InteractionContextType, MessageFlags } from "discord.js";
 
 @ApplyOptions<Command.Options>({ description: "Custom matches", runIn: "GUILD_ANY" })
 export class MatchCommand extends Command {
@@ -13,21 +13,29 @@ export class MatchCommand extends Command {
         .setContexts(InteractionContextType.Guild)
         .setIntegrationTypes(ApplicationIntegrationType.GuildInstall)
         .addSubcommand((command) => command.setName("start").setDescription("Start a match"))
+        .addSubcommand((command) => command.setName("end").setDescription("End the match"))
     );
   }
 
   public override async chatInputRun(interaction: Command.ChatInputCommandInteraction) {
     if (!interaction.inGuild()) return;
 
-    await interaction.deferReply();
+    const action = interaction.options.getSubcommand();
+    await interaction.deferReply(action === "start" ? {} : { flags: MessageFlags.Ephemeral });
 
     const { matches } = this.container;
 
     const guild = await this.container.client.guilds.fetch(interaction.guildId);
     const member = await guild.members.fetch(interaction.user.id);
 
-    const match = await matches.start(member);
+    if (action === "start") {
+      const match = await matches.start(member);
 
-    return interaction.editReply(matchMessage(match));
+      return interaction.editReply(matchMessage(match));
+    }
+
+    await matches.end(member);
+
+    return interaction.editReply("Match ended");
   }
 }
