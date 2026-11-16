@@ -13,6 +13,7 @@ export class MatchCommand extends Command {
         .setContexts(InteractionContextType.Guild)
         .setIntegrationTypes(ApplicationIntegrationType.GuildInstall)
         .addSubcommand((command) => command.setName("start").setDescription("Start a match"))
+        .addSubcommand((command) => command.setName("status").setDescription("Current teams and map"))
         .addSubcommand((command) => command.setName("end").setDescription("End the match"))
     );
   }
@@ -34,8 +35,14 @@ export class MatchCommand extends Command {
       return interaction.editReply(matchMessage(match));
     }
 
-    await matches.end(member);
+    if (action === "end") {
+      await matches.end(member);
 
-    return interaction.editReply("Match ended");
+      return interaction.editReply("Match ended");
+    }
+
+    const match = matches.get(guild.id);
+
+    return interaction.editReply(match ? matchMessage(match) : "No active match");
   }
 }
