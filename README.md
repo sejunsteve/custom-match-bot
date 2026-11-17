@@ -2,6 +2,16 @@
 
 Discord custom match helper
 
+## Setup
+
+Use Node.js 24 and pnpm.
+
+1. Run `pnpm install`.
+2. Copy `.env.example` to `.env` and set `DISCORD_TOKEN`.
+3. Set `GUILD_IDS` for command registration, or leave it empty for global registration (slower).
+4. Invite the bot with the `bot` and `applications.commands` scopes. Grant Administrator (for simple testing purposes).
+5. Run `pnpm dev` to build and start dev environment.
+
 ## Project Goal
 
 When having custom matches with friends, players need to manually divide players into teams, select a map, move players into separate voice channels, record teammates and results, etc. This projects is made to automate organization of custom match from start to end, using Discord bot.
@@ -28,8 +38,17 @@ More in depth:
 
 MVP will focus on supporting one game and one match at a time.
 
-## Future Roadmap
+## Roadmap
 
+- [x] Set up Discord client and environment variables
+- [x] Register slash commands
+- [x] Collect players from a voice channel
+- [x] Randomly split players into two teams
+- [x] Randomly select a map
+- [x] Create team voice channels and move players
+- [x] Display teams and selected map
+- [x] End matches and clean up team channels
+- [ ] Test in a live Discord server
 - [ ] Random captain selection and player selection for captain
 - [ ] Map banning before selection
 - [ ] Support multiple games using Game class/interface
