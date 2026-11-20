@@ -1,4 +1,3 @@
-import { VALORANT } from "../lib/games.js";
 import { matchMessage } from "../lib/matchMessage.js";
 import { ApplyOptions } from "@sapphire/decorators";
 import { Command } from "@sapphire/framework";
@@ -7,14 +6,35 @@ import { ApplicationIntegrationType, Colors, EmbedBuilder, InteractionContextTyp
 @ApplyOptions<Command.Options>({ description: "Custom matches", runIn: "GUILD_ANY" })
 export class MatchCommand extends Command {
   public override registerApplicationCommands(registry: Command.Registry) {
+    const games = [...this.container.matches.games.values()].map((game) => ({ name: game.name, value: game.id }));
     registry.registerChatInputCommand((builder) =>
       builder
         .setName(this.name)
         .setDescription(this.description)
         .setContexts(InteractionContextType.Guild)
         .setIntegrationTypes(ApplicationIntegrationType.GuildInstall)
-        .addSubcommand((command) => command.setName("start").setDescription("Start a match"))
-        .addSubcommand((command) => command.setName("maps").setDescription("Map list"))
+        .addSubcommand((command) =>
+          command
+            .setName("start")
+            .setDescription("Start a match")
+            .addStringOption((option) =>
+              option
+                .setName("game")
+                .setDescription("Game")
+                .addChoices(...games)
+            )
+        )
+        .addSubcommand((command) =>
+          command
+            .setName("maps")
+            .setDescription("Map list")
+            .addStringOption((option) =>
+              option
+                .setName("game")
+                .setDescription("Game")
+                .addChoices(...games)
+            )
+        )
         .addSubcommand((command) => command.setName("status").setDescription("Current teams and map"))
         .addSubcommand((command) => command.setName("end").setDescription("End the match"))
     );
@@ -29,7 +49,7 @@ export class MatchCommand extends Command {
     const { matches } = this.container;
 
     if (action === "maps") {
-      const game = VALORANT;
+      const game = matches.getGame(interaction.options.getString("game") ?? undefined);
 
       return interaction.editReply({ embeds: [new EmbedBuilder().setColor(Colors.Aqua).setTitle(game.name).setDescription(game.maps.join("\n"))] });
     }
@@ -38,7 +58,7 @@ export class MatchCommand extends Command {
     const member = await guild.members.fetch(interaction.user.id);
 
     if (action === "start") {
-      const match = await matches.start(member);
+      const match = await matches.start(member, interaction.options.getString("game") ?? undefined);
 
       return interaction.editReply(matchMessage(match));
     }

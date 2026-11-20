@@ -1,4 +1,4 @@
-import { VALORANT } from "./games.js";
+import { GAMES } from "./games.js";
 import { Match } from "./Match.js";
 import { UserError } from "@sapphire/framework";
 import { ChannelType, DiscordAPIError, PermissionFlagsBits, type Guild, type GuildMember, type VoiceChannel } from "discord.js";
@@ -9,11 +9,20 @@ export class MatchManager {
   private match: Match | null = null;
   private busy = false;
 
+  public constructor(public readonly games = GAMES) {}
+
+  public getGame(id?: string) {
+    const game = id ? this.games.get(id) : (this.games.get("valorant") ?? this.games.first());
+    if (!game) throw new UserError({ identifier: "UnknownGame", message: "Unknown game" });
+
+    return game;
+  }
+
   public get(guildId: string) {
     return this.match?.guildId === guildId ? this.match : null;
   }
 
-  public async start(host: GuildMember) {
+  public async start(host: GuildMember, gameId?: string) {
     if (this.match || this.busy) {
       throw new UserError({ identifier: "MatchActive", message: "A match is already running" });
     }
@@ -29,7 +38,7 @@ export class MatchManager {
       host.id,
       lobby.id,
       players.map((member) => member.id),
-      VALORANT
+      this.getGame(gameId)
     );
 
     this.match = match;
