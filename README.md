@@ -51,7 +51,7 @@ MVP will focus on supporting one game and one match at a time.
 - [ ] Test in a live Discord server
 - [ ] Random captain selection and player selection for captain
 - [ ] Map banning before selection
-- [ ] Support multiple games using Game class/interface
+- [x] Support multiple games using Game class/interface
 - [ ] Match history and stats saving
 - [ ] Multiple match at the same time
 
