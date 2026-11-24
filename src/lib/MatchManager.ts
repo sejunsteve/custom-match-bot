@@ -1,6 +1,7 @@
 import { VALORANT } from "./games.js";
 import { Match } from "./Match.js";
-import { UserError } from "@sapphire/framework";
+import { matchMessage } from "./matchMessage.js";
+import { container, UserError } from "@sapphire/framework";
 import { ChannelType, DiscordAPIError, PermissionFlagsBits, type Guild, type GuildMember, type VoiceChannel } from "discord.js";
 
 const voicePermissions = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.MoveMembers];
@@ -13,7 +14,7 @@ export class MatchManager {
     return this.match?.guildId === guildId ? this.match : null;
   }
 
-  public async start(host: GuildMember) {
+  public async start(host: GuildMember, banMaps = false) {
     if (this.match || this.busy) {
       throw new UserError({ identifier: "MatchActive", message: "A match is already running" });
     }
@@ -29,70 +30,46 @@ export class MatchManager {
       host.id,
       lobby.id,
       players.map((member) => member.id),
-      VALORANT
+      VALORANT,
+      banMaps
     );
 
     this.match = match;
     this.busy = true;
 
     try {
-      const me = await host.guild.members.fetchMe();
-      this.checkPermissions(lobby, me);
+      if (match.status === "banning") {
+        const me = await host.guild.members.fetchMe();
+        this.checkPermissions(lobby, me);
 
-      // Preventing team channels from being public when the lobby is private
-      const overwrites = lobby.permissionOverwrites.cache.map((overwrite) => ({
-        id: overwrite.id,
-        type: overwrite.type,
-        allow: overwrite.allow.bitfield,
-        deny: overwrite.deny.bitfield
-      }));
-
-      for (const [index] of match.teams.entries()) {
-        const channel = await host.guild.channels.create({
-          name: `Team ${index + 1}`,
-          type: ChannelType.GuildVoice,
-          parent: lobby.parentId,
-          bitrate: lobby.bitrate,
-          permissionOverwrites: overwrites,
-          reason: `Custom match started by ${host.user.tag}`
-        });
-        match.channelIds.push(channel.id);
+        return match;
       }
 
-      for (const [index, team] of match.teams.entries()) {
-        const channel = host.guild.channels.cache.get(match.channelIds[index]!);
-        if (!channel || channel.type !== ChannelType.GuildVoice) throw new Error("Team channel is unavailable");
-
-        for (const playerId of team) {
-          const player = players.find((member) => member.id === playerId)!;
-          if (player.voice.channelId !== lobby.id) {
-            throw new UserError({ identifier: "PlayerLeft", message: "A player left the lobby" });
-          }
-          if (!channel.permissionsFor(player).has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect])) {
-            throw new UserError({ identifier: "PlayerPermissions", message: "A player cannot view or connect to the team channels" });
-          }
-
-          await player.voice.setChannel(channel, "Custom match team assignment");
-          await host.guild.voiceStates.fetch(player.id, { force: true });
-        }
-      }
-
-      match.status = "active";
-
-      return match;
+      return await this.activate(host.guild, match);
     } catch (error) {
-      match.status = "cleanup";
-
-      if (!(await this.cleanup(host.guild, match))) {
-        throw new UserError({
-          identifier: "CleanupIncomplete",
-          message: "Setup cleanup failed, check permissions and retry /match end"
-        });
-      }
-
-      this.match = null;
+      if (!match.channelIds.some(Boolean)) this.match = null;
 
       throw error;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  public async ban(member: GuildMember, customId: string, map: string) {
+    const match = this.get(member.guild.id);
+
+    // Preventing late submission of request
+    if (!match || customId !== match.banId) throw new UserError({ identifier: "BanExpired", message: "This map selection has expired" });
+
+    if (this.busy) throw new UserError({ identifier: "MatchBusy", message: "Match update in progress" });
+
+    match.banMap(member.id, map);
+    if (match.status === "banning") return match;
+
+    this.busy = true;
+
+    try {
+      return await this.activate(member.guild, match);
     } finally {
       this.busy = false;
     }
@@ -119,9 +96,86 @@ export class MatchManager {
         });
       }
 
+      match.status = "ended";
+
+      await match.message?.edit(matchMessage(match, false)).catch((error) => container.logger.error(error, "Match message update failed"));
+
       this.match = null;
     } finally {
       this.busy = false;
+    }
+  }
+
+  private async activate(guild: Guild, match: Match) {
+    try {
+      const lobby = await guild.channels.fetch(match.lobbyId);
+      if (!lobby || lobby.type !== ChannelType.GuildVoice) throw new UserError({ identifier: "LobbyMissing", message: "Lobby not found" });
+
+      const players: GuildMember[] = [];
+
+      for (const playerId of match.players) {
+        const player = guild.members.cache.get(playerId);
+        if (!player || player.voice.channelId !== lobby.id) throw new UserError({ identifier: "PlayerLeft", message: "A player left the lobby" });
+        players.push(player);
+      }
+
+      const me = await guild.members.fetchMe();
+      this.checkPermissions(lobby, me);
+
+      // Preventing team channels from being public when the lobby is private
+      const overwrites = lobby.permissionOverwrites.cache.map((overwrite) => ({
+        id: overwrite.id,
+        type: overwrite.type,
+        allow: overwrite.allow.bitfield,
+        deny: overwrite.deny.bitfield
+      }));
+
+      for (const [index] of match.teams.entries()) {
+        const channel = await guild.channels.create({
+          name: `Team ${index + 1}`,
+          type: ChannelType.GuildVoice,
+          parent: lobby.parentId,
+          bitrate: lobby.bitrate,
+          permissionOverwrites: overwrites,
+          reason: `Custom match started by ${match.hostId}`
+        });
+        match.channelIds.push(channel.id);
+      }
+
+      for (const [index, team] of match.teams.entries()) {
+        const channel = guild.channels.cache.get(match.channelIds[index]!);
+        if (!channel || channel.type !== ChannelType.GuildVoice) throw new Error("Team channel is unavailable");
+
+        for (const playerId of team) {
+          const player = players.find((member) => member.id === playerId)!;
+          if (player.voice.channelId !== lobby.id) {
+            throw new UserError({ identifier: "PlayerLeft", message: "A player left the lobby" });
+          }
+          if (!channel.permissionsFor(player).has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect])) {
+            throw new UserError({ identifier: "PlayerPermissions", message: "A player cannot view or connect to the team channels" });
+          }
+
+          await player.voice.setChannel(channel, "Custom match team assignment");
+          await guild.voiceStates.fetch(player.id, { force: true });
+        }
+      }
+
+      match.status = "active";
+
+      return match;
+    } catch (error) {
+      match.status = "cleanup";
+
+      if (!(await this.cleanup(guild, match))) {
+        throw new UserError({
+          identifier: "CleanupIncomplete",
+          message: "Setup cleanup failed, check permissions and retry /match end"
+        });
+      }
+
+      this.match = null;
+
+      throw error;
     }
   }
 
