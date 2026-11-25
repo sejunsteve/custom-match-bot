@@ -13,7 +13,12 @@ export class MatchCommand extends Command {
         .setDescription(this.description)
         .setContexts(InteractionContextType.Guild)
         .setIntegrationTypes(ApplicationIntegrationType.GuildInstall)
-        .addSubcommand((command) => command.setName("start").setDescription("Start a match"))
+        .addSubcommand((command) =>
+          command
+            .setName("start")
+            .setDescription("Start a match")
+            .addBooleanOption((option) => option.setName("bans").setDescription("Let team leaders ban maps"))
+        )
         .addSubcommand((command) => command.setName("maps").setDescription("Map list"))
         .addSubcommand((command) => command.setName("status").setDescription("Current teams and map"))
         .addSubcommand((command) => command.setName("end").setDescription("End the match"))
@@ -38,9 +43,10 @@ export class MatchCommand extends Command {
     const member = await guild.members.fetch(interaction.user.id);
 
     if (action === "start") {
-      const match = await matches.start(member);
+      const match = await matches.start(member, interaction.options.getBoolean("bans") ?? false);
+      match.message = await interaction.editReply(matchMessage(match));
 
-      return interaction.editReply(matchMessage(match));
+      return match.message;
     }
 
     if (action === "end") {
@@ -51,6 +57,6 @@ export class MatchCommand extends Command {
 
     const match = matches.get(guild.id);
 
-    return interaction.editReply(match ? matchMessage(match) : "No active match");
+    return interaction.editReply(match ? matchMessage(match, false) : "No active match");
   }
 }
