@@ -40,6 +40,8 @@ MVP will focus on supporting one game and one match at a time.
 
 ## Roadmap
 
+This roadmap includes completed, unfinished, and scheduled tasks.
+
 - [x] Set up Discord client and environment variables
 - [x] Register slash commands
 - [x] Collect players from a voice channel
@@ -48,8 +50,9 @@ MVP will focus on supporting one game and one match at a time.
 - [x] Create team voice channels and move players
 - [x] Display teams and selected map
 - [x] End matches and clean up team channels
-- [ ] Test in a live Discord server
-- [ ] Random captain selection and player selection for captain
+- [x] Test in a live Discord server
+- [x] Random captain selection within teams
+- [ ] Player selection by captains
 - [x] Map banning before selection
 - [x] Support multiple games using Game class/interface
 - [ ] Match history and stats saving
