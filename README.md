@@ -61,7 +61,7 @@ More on [Eisenhower Matrix](docs/Eisenhower-Matrix.pdf).
 
 * Language: `TypeScript` w/ `Node.js`
 * Libraries: `discord.js`, `@sapphire/framework`
-* Data Storage: `JSON`
+* Data Storage: In memory
 * External API: Discord API
 
 ## Documentation
