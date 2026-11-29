@@ -45,8 +45,8 @@ export class Match {
     if (!this.remainingMaps.includes(map)) throw new UserError({ identifier: "MapUnavailable", message: "Map is unavailable" });
 
     this.bannedMaps.push(map);
-    if (this.remainingMaps.length === 1) {
-      this.map = this.remainingMaps[0]!;
+    if (this.bannedMaps.length === 2 || this.remainingMaps.length === 1) {
+      this.map = pickRandom(this.remainingMaps);
       this.status = "preparing";
     }
   }
