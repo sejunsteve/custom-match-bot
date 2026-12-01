@@ -1,6 +1,6 @@
 # custom-match-bot
 
-Discord custom match helper
+Discord custom match helper - CS193 Project
 
 ## Setup
 
